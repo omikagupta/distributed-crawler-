@@ -1,10 +1,10 @@
 import{fixtures,createRun,step,stats,csv}from './engine.mjs';
 const $=id=>document.getElementById(id);
-let run,timer=null;
+let run,timer=null;const key='crawler-run-v2';function save(){try{sessionStorage.setItem(key,JSON.stringify({...run,seen:[...run.seen],fixtureKey:$('fixture').value}))}catch{}}function restore(){try{const x=JSON.parse(sessionStorage.getItem(key));if(x&&Array.isArray(x.records)&&Array.isArray(x.seen)&&fixtures[x.fixtureKey]){run={...x,fixture:fixtures[x.fixtureKey],seen:new Set(x.seen)};for(const [k,v] of Object.entries({fixture:x.fixtureKey,budget:x.budget,depth:x.depth,workers:x.workers}))$(k).value=v;return true}}catch{}return false}
 const config=()=>({budget:$('budget').value,depth:$('depth').value,workers:$('workers').value});
 function reset(){pause();run=createRun(fixtures[$('fixture').value],config());render();}
 function pause(){if(timer!==null)clearInterval(timer);timer=null;}
-function render(){
+function render(){save();
  const s=stats(run);
  for(const k of ['queued','indexed','blocked','failed'])$(k).textContent=s[k];
  $('status').textContent=run.done?'Complete':timer!==null?'Running':run.tick?'Paused':'Ready';
@@ -30,5 +30,4 @@ $('start').onclick=()=>{if(timer!==null){pause();render();return}if(run.done)res
 $('step').onclick=advance;$('reset').onclick=reset;for(const id of ['fixture','budget','depth','workers'])$(id).addEventListener('change',reset);
 $('search').addEventListener('input',render);$('filter').addEventListener('change',render);
 $('export').onclick=()=>{const url=URL.createObjectURL(new Blob([csv(run.records)],{type:'text/csv'}));const a=document.createElement('a');a.href=url;a.download='crawler-records.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{for(const a of document.querySelectorAll('[data-view]'))a.removeAttribute('aria-current');b.setAttribute('aria-current','page');for(const p of ['lab','guide'])$(p).hidden=p!==b.dataset.view;});
-reset();
+$('compare-run').onclick=()=>{const body=$('compare-rows');body.replaceChildren();for(let w=1;w<=6;w++){const experiment=createRun(fixtures.atlas,{workers:w,budget:30,depth:Number($('compare-depth').value)});for(let n=0;n<100&&!experiment.done;n++)step(experiment);const s=stats(experiment),tr=document.createElement('tr');for(const v of [w,experiment.tick,s.indexed,s.blocked+' / '+s.failed]){const td=document.createElement('td');td.textContent=v;tr.append(td)}body.append(tr)}};if(restore())render();else reset();

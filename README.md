@@ -30,3 +30,8 @@ npm test
 ```
 
 Vercel production uses only the `lab/` directory. No Go or legacy API routes are published by that project.
+
+
+## Multi-page public workspace
+
+Public routes: `/`, `/scheduler/`, `/index-records/`, `/activity/`, `/compare/`, `/architecture/`. The fixture run is retained in session storage for this tab; comparisons measure scheduling ticks, not real network performance.
